@@ -17,4 +17,3 @@ public class Conexion {
         return DriverManager.getConnection(URL, USUARIO, PASSWORD);
     }
 }
-//10.240.40.29 10.216.50.204
