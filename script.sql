@@ -1,3 +1,6 @@
+-- Si ya tenías la base, ejecuta primero:
+--DROP DATABASE IF EXISTS clinica;
+-- =================================
 -- Base de datos de Clínica Santa María (MySQL)
 CREATE DATABASE IF NOT EXISTS clinica;
 USE clinica;
