@@ -1,7 +1,7 @@
 -- ============================================================
 -- Clínica Santa María - Base de datos (MySQL)
 -- OJO: esta versión reemplaza el esquema anterior (agrega la
--- tabla PERSONA). Si ya tenías la base, ejecuta primero:
+-- Si ya tenías la base, ejecuta primero:
 --     DROP DATABASE IF EXISTS clinica;
 -- ============================================================
 CREATE DATABASE IF NOT EXISTS clinica CHARACTER SET utf8mb4;
