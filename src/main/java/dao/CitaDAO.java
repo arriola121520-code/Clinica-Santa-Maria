@@ -16,25 +16,24 @@ import modelo.Paciente;
 
 public class CitaDAO {
 
-    private static final String BASE =
-        "SELECT c.id, c.fecha, c.hora, c.observaciones, c.estado, " +
-        "       p.id AS pac_id, pp.id AS pac_persona_id, pp.dni, " +
-        "       pp.nombres AS pac_nombres, pp.apellidos AS pac_apellidos, " +
-        "       m.id AS med_id, m.cmp, pm.id AS med_persona_id, " +
-        "       pm.nombres AS med_nombres, pm.apellidos AS med_apellidos, " +
-        "       e.id AS esp_id, e.nombre AS esp_nombre " +
-        "FROM cita c " +
-        "INNER JOIN paciente p ON c.paciente_id = p.id " +
-        "INNER JOIN persona pp ON p.persona_id = pp.id " +
-        "INNER JOIN medico m ON c.medico_id = m.id " +
-        "INNER JOIN persona pm ON m.persona_id = pm.id " +
-        "INNER JOIN especialidad e ON m.especialidad_id = e.id ";
+    private static final String BASE
+            = "SELECT c.id, c.fecha, c.hora, c.observaciones, c.estado, "
+            + "       p.id AS pac_id, pp.id AS pac_persona_id, pp.dni, "
+            + "       pp.nombres AS pac_nombres, pp.apellidos AS pac_apellidos, "
+            + "       m.id AS med_id, m.cmp, pm.id AS med_persona_id, "
+            + "       pm.nombres AS med_nombres, pm.apellidos AS med_apellidos, "
+            + "       e.id AS esp_id, e.nombre AS esp_nombre "
+            + "FROM cita c "
+            + "INNER JOIN paciente p ON c.paciente_id = p.id "
+            + "INNER JOIN persona pp ON p.persona_id = pp.id "
+            + "INNER JOIN medico m ON c.medico_id = m.id "
+            + "INNER JOIN persona pm ON m.persona_id = pm.id "
+            + "INNER JOIN especialidad e ON m.especialidad_id = e.id ";
 
     public void crear(Cita c) throws Exception {
-        String sql = "INSERT INTO cita (paciente_id, medico_id, fecha, hora, observaciones, estado) " +
-                     "VALUES (?, ?, ?, ?, ?, ?)";
-        try (Connection con = Conexion.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        String sql = "INSERT INTO cita (paciente_id, medico_id, fecha, hora, observaciones, estado) "
+                + "VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection con = Conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, c.getPaciente().getId());
             ps.setInt(2, c.getMedico().getId());
             ps.setDate(3, Date.valueOf(c.getFecha()));
@@ -47,8 +46,7 @@ public class CitaDAO {
 
     public void actualizar(Cita c) throws Exception {
         String sql = "UPDATE cita SET paciente_id=?, medico_id=?, fecha=?, hora=?, observaciones=? WHERE id=?";
-        try (Connection con = Conexion.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = Conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, c.getPaciente().getId());
             ps.setInt(2, c.getMedico().getId());
             ps.setDate(3, Date.valueOf(c.getFecha()));
@@ -61,8 +59,7 @@ public class CitaDAO {
 
     public void cambiarEstado(int id, String estado) throws Exception {
         String sql = "UPDATE cita SET estado = ? WHERE id = ?";
-        try (Connection con = Conexion.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = Conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, estado);
             ps.setInt(2, id);
             ps.executeUpdate();
@@ -83,9 +80,11 @@ public class CitaDAO {
                 new Object[]{medicoId, Date.valueOf(fecha)});
     }
 
-    /** medicoId o especialidadId = 0 significa "todos". */
+    /**
+     * medicoId o especialidadId = 0 significa "todos".
+     */
     public List<Cita> listarPorRango(LocalDate desde, LocalDate hasta,
-                                     int medicoId, int especialidadId) throws Exception {
+            int medicoId, int especialidadId) throws Exception {
         StringBuilder sql = new StringBuilder(BASE + "WHERE c.fecha BETWEEN ? AND ? ");
         List<Object> params = new ArrayList<>();
         params.add(Date.valueOf(desde));
@@ -103,10 +102,9 @@ public class CitaDAO {
     }
 
     public boolean existeCita(int medicoId, LocalDate fecha, LocalTime hora, int excluirId) throws Exception {
-        String sql = "SELECT COUNT(*) FROM cita WHERE medico_id = ? AND fecha = ? AND hora = ? " +
-                     "AND estado <> 'CANCELADA' AND id <> ?";
-        try (Connection con = Conexion.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        String sql = "SELECT COUNT(*) FROM cita WHERE medico_id = ? AND fecha = ? AND hora = ? "
+                + "AND estado <> 'CANCELADA' AND id <> ?";
+        try (Connection con = Conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, medicoId);
             ps.setDate(2, Date.valueOf(fecha));
             ps.setTime(3, Time.valueOf(hora));
@@ -117,12 +115,42 @@ public class CitaDAO {
         }
     }
 
-    /** Citas no canceladas de un médico en una fecha, sin contar la cita 'excluirId' (0 = ninguna). */
+    public boolean existeCitaPacienteMedicoFecha(int pacienteId, int medicoId, LocalDate fecha, int excluirId) throws Exception {
+        String sql = "SELECT COUNT(*) FROM cita WHERE paciente_id = ? AND medico_id = ? AND fecha = ? "
+                + "AND estado <> 'CANCELADA' AND id <> ?";
+        try (Connection con = Conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, pacienteId);
+            ps.setInt(2, medicoId);
+            ps.setDate(3, Date.valueOf(fecha));
+            ps.setInt(4, excluirId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        }
+    }
+
+    public boolean existeCitaPacienteFechaHora(int pacienteId, LocalDate fecha, LocalTime hora, int excluirId) throws Exception {
+        String sql = "SELECT COUNT(*) FROM cita WHERE paciente_id = ? AND fecha = ? AND hora = ? "
+                + "AND estado <> 'CANCELADA' AND id <> ?";
+        try (Connection con = Conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, pacienteId);
+            ps.setDate(2, Date.valueOf(fecha));
+            ps.setTime(3, Time.valueOf(hora));
+            ps.setInt(4, excluirId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        }
+    }
+
+    /**
+     * Citas no canceladas de un médico en una fecha, sin contar la cita
+     * 'excluirId' (0 = ninguna).
+     */
     public int contarPorMedicoYFecha(int medicoId, LocalDate fecha, int excluirId) throws Exception {
-        String sql = "SELECT COUNT(*) FROM cita WHERE medico_id = ? AND fecha = ? " +
-                     "AND estado <> 'CANCELADA' AND id <> ?";
-        try (Connection con = Conexion.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        String sql = "SELECT COUNT(*) FROM cita WHERE medico_id = ? AND fecha = ? "
+                + "AND estado <> 'CANCELADA' AND id <> ?";
+        try (Connection con = Conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, medicoId);
             ps.setDate(2, Date.valueOf(fecha));
             ps.setInt(3, excluirId);
@@ -134,8 +162,7 @@ public class CitaDAO {
 
     public int contarPorFecha(LocalDate fecha) throws Exception {
         String sql = "SELECT COUNT(*) FROM cita WHERE fecha = ? AND estado <> 'CANCELADA'";
-        try (Connection con = Conexion.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = Conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setDate(1, Date.valueOf(fecha));
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getInt(1) : 0;
@@ -145,8 +172,7 @@ public class CitaDAO {
 
     private List<Cita> consultar(String sql, Object[] params) throws Exception {
         List<Cita> lista = new ArrayList<>();
-        try (Connection con = Conexion.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = Conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
             for (int i = 0; i < params.length; i++) {
                 ps.setObject(i + 1, params[i]);
             }

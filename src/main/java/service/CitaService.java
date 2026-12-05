@@ -168,9 +168,17 @@ public class CitaService {
             throw new Exception("El médico alcanzó su capacidad máxima de " + capacidadReal
                     + " citas para su horario de ese día");
         }
-
+        //Verifica que la hora del médico no esté ocupada por otro paciente
         if (citaDAO.existeCita(c.getMedico().getId(), c.getFecha(), c.getHora(), excluirId)) {
             throw new Exception("El médico ya tiene una cita en esa fecha y hora");
+        }
+        //Verifica que el paciente no tenga otra cita con el mismo médico ese día
+        if (citaDAO.existeCitaPacienteMedicoFecha(c.getPaciente().getId(), c.getMedico().getId(), c.getFecha(), excluirId)) {
+            throw new Exception("El paciente ya cuenta con una cita programada o atendida con este médico en la fecha seleccionada");
+        }
+        // Verifica que el paciente no tenga otra cita a la misma hora con otro médico
+        if (citaDAO.existeCitaPacienteFechaHora(c.getPaciente().getId(), c.getFecha(), c.getHora(), excluirId)) {
+            throw new Exception("El paciente ya tiene otra cita programada a esa misma fecha y hora con otro médico");
         }
     }
 }
